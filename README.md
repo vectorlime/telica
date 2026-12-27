@@ -37,6 +37,8 @@ with a new core (“Stay, look for remote work”), and the forecast is calculat
 
 ## Installation
 
+Only macOS is supported for now: the app does not build on Windows and has not been tested on Linux.
+
 There are no ready-made builds yet — the app is built from source. You need [Node.js](https://nodejs.org/),
 [Rust](https://rustup.rs/) and Tauri's system dependencies for your OS
 ([list](https://v2.tauri.app/start/prerequisites/)).
