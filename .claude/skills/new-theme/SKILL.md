@@ -8,7 +8,7 @@ description: Add a new visual theme to Telica (colours, particle shape, links, s
 Полная инструкция для человека — `docs/THEMES.ru.md`. Здесь — порядок для агента.
 
 1. Уточни одним вопросом только то, чего нельзя решить самому: настроение/палитру. Форму элементов
-   (`orb`/`window`), каналы (`curve`/`circuit`), поле (`ellipse`/`frame`), фон выбери сам и назови в ответе.
+   (`orb`/`window`/`nature`), каналы (`curve`/`circuit`), поле (`ellipse`/`frame`), фон выбери сам и назови в ответе.
 2. Тема — папка `src/themes/<id>/` (скопируй ближайшую) и строка в `src/themes/index.ts` (импорт, id в `ThemeId`,
    имя в `THEMES`). Общие `src/theme.ts`, `src/backdrop.ts`, `src/style.css` не трогай.
 3. `theme.ts` — объект `Theme`. Все поля обязательны — `npx tsc` подскажет пропуски.

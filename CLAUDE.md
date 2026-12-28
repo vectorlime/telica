@@ -30,7 +30,7 @@
 | Заметка (0) | `Particle::Neutron` |
 | Пульт на карте / консоль | `Particle::Pult` / `Particle::Console` (`is_device`; с заметками — `is_info`), кнопки — `Node::buttons` |
 | Хранилище, рамка «Данные» | `Particle::Store` (окно на карте — `is_window`; своя боковая зона — `in_data_zone`, `data_offset`), тип — `StoreKind` (`Records` → `Node::records`, `Bytes` → `Node::files` + папка, `blob.rs`) |
-| Векторы «данные для» / «исполняет» | `LinkType::Feeds` (заметка/хранилище → пульт/консоль) / `LinkType::Runs` (пульт → решение) |
+| Векторы «данные для» / «исполняет» / «завершает» | `LinkType::Feeds` (заметка/хранилище → пульт/консоль) / `LinkType::Runs` (пульт → решение) / `LinkType::Ends` (итог → пульт/консоль) |
 | Итог + / Итог − (полностью — «Итог (положительный / отрицательный)», `BRANCH_LABEL`) | `Particle::Outcome`, `Branch::Success / Fail`, «полюс» |
 | Финиш | `is_final` (`final` в JSON) |
 | Вложенное ядро | `LinkType::Inner`, `inner_of` / `host_of` |
@@ -42,14 +42,16 @@
 Подписи по умолчанию — `SphereKind::names` (Rust) и `KIND_NAMES` (`theme.ts`), они должны совпадать.
 Тон подачи — нейтральный и понятный без словаря; механика не смягчается: проблема тянет итог вниз.
 
-Пользовательская документация — `README.md` (английская, основная) и `README.ru.md` (формат данных, поиск, темы), гайд по темам — `docs/THEMES.md` / `docs/THEMES.ru.md`.
+Пользовательская документация — `README.md` (английская, основная) и `README.ru.md` (формат данных, поиск, темы), гайд по темам — `docs/THEMES.md` / `docs/THEMES.ru.md`. Правка документа — сразу в обеих языковых версиях.
 
 ## Команды
 
 ```sh
-npm run check            # всё сразу: запреты → tsc → vite build → clippy → cargo test → cargo audit
+npm run check            # всё сразу: запреты → лицензии → tsc → vite build → clippy → cargo test → cargo audit
 npm run tauri dev        # запуск (обычно уже запущен пользователем — см. правила)
 cd src-tauri && cargo test
+npm run licenses         # пересобрать THIRD-PARTY-LICENSES.txt — после правки зависимостей, иначе check упадёт на устаревшем файле
+npm run demo             # запись демо-ролика: открывает своё окно, при запущенном приложении откажется работать
 ```
 
 ## Устройство
@@ -57,34 +59,15 @@ cd src-tauri && cargo test
 Источник истины — Rust. Интерфейс опрашивает `snapshot` каждые 150 мс и вызывает команды-мутации;
 раскладку считает Rust (`sim::layout`), фронт только плавно анимирует движение к этим позициям.
 
-| Файл | Что внутри |
+| Каталог | Что внутри |
 |---|---|
-| `src-tauri/src/lib.rs` | состояние (`AppState`), все Tauri-команды, автосохранение (15 с), загрузка/миграции |
-| `src-tauri/src/model.rs` | модель и формат данных (`FORMAT_VERSION` = 8), `Universe::grow/connect/place/remove`, шансы (`weight`, `odds`, `reach`, круги причин — `cause_rings`), миграции `migrate_v1…v6`, пустой мир (`World::empty`), демо-мир (`World::demo`: тесты и `npm run demo` — `TELICA_DEMO=1`, база в памяти) |
-| `src-tauri/src/sim.rs` | итоги (`refresh`), прогноз по цепочке ядер (`health`, `health_planned`), план действий, раскладка (минусы слева, плюсы справа, нейтроны — в боковой сфере справа), тесты |
-| `src-tauri/src/store.rs` | SQLite `~/.telica/world.db`: таблицы + FTS5-индекс `search`; запись всего мира одной транзакцией |
-| `src-tauri/src/search.rs` | нормализация текста для поиска по-русски (регистр, ё→е, Snowball, защита коротких слов) |
-| `src-tauri/src/ai.rs` | Проводник: «Подсказать» (`expand`) и «Вывод» (`conclude`); три способа (`Via`): Claude API (`claude-opus-5-5`, raw HTTP, structured output, ключ `ANTHROPIC_API_KEY`), Claude Code (`claude -p`, подписка), Ollama (`localhost:11434`); выбор — `src/guide.ts` (localStorage), окно настроек — `src/guideDialog.ts` |
-| `src-tauri/src/secret.rs` | ключ Claude API, зашифрованный паролем пользователя (Argon2id + ChaCha20-Poly1305); зашифрованный лежит в localStorage, открытый — только в памяти Rust (`ai.rs`) |
-| `src-tauri/src/blob.rs` | файлы хранилищ типа «Байты»: папка `~/.telica/store/<карта>-<элемент>/`, чтение/запись, список |
-| `src-tauri/src/pult.rs` | пульт: Lua 5.4 (`mlua`) в песочнице, функции программ (`install`), запуск процессов, терминал (`Term`), тесты |
-| `src-tauri/src/pattern.rs` | шаблоны Lua (`string.find/match/gmatch/gsub`) для пульта — как в Lua 5.4, но останавливаются по ■; тест сверяет с настоящим Lua |
-| `src-tauri/src/music.rs` | скачивание трекерных модулей с modarchive.org в `~/.telica/music` (модуль пользователя) |
-| `src/main.ts` | Pixi-приложение, экран вселенных, ввод (перетаскивание, ручки связей, зум), действия, поиск, темы, подсказка |
-| `src/scene.ts` | отрисовка карты: шары или окна терминала, векторы, контуры, потоки к итогам, пакеты 0/1, подписи |
-| `src/panel.ts` | боковая панель (DOM): выбранная частица/связь, план, настройки |
-| `src/theme.ts` | активная тема (`theme`, `setTheme`), цвета, размеры (`radius` = `Node::radius` в Rust!), подписи, что можно вырастить |
-| `src/themes/` | темы: по папке на тему (`theme.ts` — цвета и формы, `backdrop.ts` — фон, `style.css` — панели); список — `index.ts`, общее для фонов — `kit.ts`, общий CSS светлых тем — `light.css` |
-| `src/backdrop.ts` | слой фона: включает фон активной темы (`theme.backdrop`) |
-| `src/terminal.ts` | терминал внизу: что печатают программы пультов и консолей на карте |
-| `src/runs.ts`, `src/device.ts` | что сейчас запущено и строки каждого пульта/консоли на карте; их управление в боковой панели |
-| `src/hex.ts` | первые байты файлов хранилищ для hex-дампа на карте, форматирование hex и размеров |
-| `src/hexview.ts` | окно hex-просмотра файла хранилища байтов |
-| `src/output.ts` | окно вывода одного запуска скрипта консоли (открывается по «▶ Запустить») |
-| `src/player.ts` | видеоплеер вложений (окно со своими кнопками); картинки, аудио и видео вложений отдаёт `stream_attachment` в `lib.rs` по схеме `telica://` с `Range` |
-| `src/music.ts` | плеер (chiptune3/libopenmpt), эквалайзер берёт цвета из CSS-переменных темы (модуль пользователя) |
-| `src/style.css` | общие стили и CSS-переменные по умолчанию (`:root` = «Космос»); стили тем — в их папках |
-| `src/types.ts`, `src/api.ts` | зеркало модели Rust и обёртки команд |
+| `src-tauri/` | ядро на Rust: модель, шансы, раскладка, база, поиск, Проводник, пульты |
+| `src/` | интерфейс на TypeScript + PixiJS: карта на канвасе, панели в DOM; темы — `src/themes/` |
+| `docs/` | словарь терминов и гайд по темам, на двух языках |
+| `scripts/` | `check.sh`, `demo.sh`, `licenses.mjs` — за командами `npm run` |
+
+Что лежит в каждом файле и где что менять — `.claude/rules/core.md` (`src-tauri/`) и `.claude/rules/interface.md` (`src/`);
+они подгружаются при работе с этими файлами.
 
 Данные: `~/.telica/world.db` (SQLite, без шифрования). Запись целиком лежит JSON в колонке `data`, поэтому новые
 поля не требуют миграции таблиц. Выбранная тема — `localStorage` (`telica.theme`), не в базе.
@@ -99,6 +82,12 @@ cd src-tauri && cargo test
   так уже закрывались окна пользователя. Останавливай только PID, который запустил сам.
 - Визуально проверить результат ты не можешь (скриншоты недоступны). Говори прямо, что проверено
   типами/сборкой/тестами, а что — нет.
+
+**Коммиты**
+- Только по явной просьбе, сразу в `main`: веток, worktree и Pull Request не создавать.
+- Сообщение — на английском, повелительное наклонение, с заглавной, без точки:
+  `Make English the main README and docs, Russian in *.ru.md`.
+- Перед коммитом — `npm run check`. Данные из `~/.telica/` не коммитить.
 
 **Код пользователя**
 - Пользователь правит код параллельно (музыкальный плеер `music.ts`/`music.rs`, диалог создания карты
@@ -122,6 +111,8 @@ cd src-tauri && cargo test
 
 **Язык**
 - Тексты интерфейса и всё, что пишешь пользователю, — по-русски. Комментарии и имена в коде — по-английски.
+- Интерфейс переведён на английский и казахский; русский текст — исходный и служит ключом. Новый или изменённый текст —
+  сразу с обоими переводами: `src/i18n/` для интерфейса, `src-tauri/src/i18n/` для ядра. Проверка — скил `i18n-check`.
 
 **Качество кода — запреты**
 - **Не глушить предупреждения.** Запрещено: `#[allow(...)]`, `#![allow(...)]`, `#[expect(...)]` (в том числе
@@ -147,19 +138,5 @@ cd src-tauri && cargo test
 - `src-tauri/Cargo.toml` → `[lints.rust]`: любое предупреждение, неиспользуемый код и deprecated — **ошибка
   компиляции** (не соберётся ни `cargo build`, ни `tauri dev`). `[lints.clippy]`: `#[allow]`/`#[expect]`,
   `todo!()`, `unimplemented!()` — ошибка clippy. Ослаблять эти настройки нельзя без согласия пользователя.
-- `npm run check` = поиск запрещённых комментариев в `src/` (`@ts-ignore` и т.п.) → `tsc` → `vite build` →
-  `cargo clippy` → `cargo test` → `cargo audit` (без сети — по сохранённой базе RustSec).
-
-
-## Где что менять
-
-| Задача | Файлы |
-|---|---|
-| Новая команда интерфейс → ядро | `lib.rs` (команда + `generate_handler!`), `api.ts`, вызов в `main.ts`/`panel.ts` |
-| Поведение зарядов, шансы, план | `sim.rs` (+ тест там же) |
-| Раскладка этапов | `sim.rs` → `arrange`, `Layout` |
-| Новый тип частицы/связи | `model.rs` (`Particle`/`LinkType`, `child_link`, `infer_link`), `theme.ts` (`growOptions`, `canLink`), `scene.ts` |
-| Вид частиц/связей/сфер | `scene.ts` (`drawOrb`, `drawWindow`, `route`, `drawSphere`) |
-| Тема | папка `src/themes/<id>/` + строка в `src/themes/index.ts` |
-| Подсказки ИИ | `ai.rs` (`SYSTEM`), контекст — `Universe::describe` в `model.rs` |
-| Поиск | `search.rs` (нормализация), `store.rs` (`reindex`, `find`), UI — конец `main.ts` |
+- `npm run check` ищет запрещённые комментарии (`@ts-ignore` и т.п.) только в `src/`; `cargo audit` без сети идёт по
+  сохранённой базе RustSec.

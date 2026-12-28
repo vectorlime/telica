@@ -1,12 +1,12 @@
 ---
 name: check
-description: Run every Telica check (TypeScript types, Vite build, Rust tests) after a change and report the result. Use after editing code in src/ or src-tauri/, before saying a change is done.
+description: Run every Telica check (banned patterns, licenses, TypeScript types, Vite build, clippy, Rust tests, RustSec) after a change and report the result. Use after editing code in src/ or src-tauri/, before saying a change is done.
 ---
 
 # Проверить Telica
 
 1. Запусти `npm run check` из корня проекта. Скрипт `scripts/check.sh` по очереди делает:
-   поиск `@ts-ignore`/`eslint-disable` в `src/` → `npx tsc` → `npx vite build` → `cargo clippy` →
+   поиск `@ts-ignore`/`eslint-disable` в `src/` → `THIRD-PARTY-LICENSES.txt` не устарел (иначе — `npm run licenses`) → `npx tsc` → `npx vite build` → `cargo clippy` →
    `cargo test` → `cargo audit` (RustSec). Предупреждения Rust — это ошибки (`[lints]` в `Cargo.toml`).
 2. Если упало — покажи пользователю конкретную ошибку (файл:строка, текст), исправь, запусти снова.
    Предупреждения (warning) компилятора тоже исправляй, а не глуши: `#[allow]`, `@ts-ignore` и т.п. запрещены
