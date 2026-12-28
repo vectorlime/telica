@@ -35,3 +35,7 @@ allow_attributes = "deny"
 allow_attributes_without_reason = "deny"
 todo = "deny"
 unimplemented = "deny"
+
+[profile.release]
+# No absolute build paths (user name, home directory) in the binary.
+trim-paths = "object"
