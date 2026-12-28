@@ -4,7 +4,7 @@
 
 A theme changes only the look: colours, font, element shape, the look of vectors and contours, the background. The logic — strength, outcomes,
 layout, search — is the same for all themes. A new theme appears by itself in the “Theme” drop-down on the main
-screen and in the map panel.
+screen and in the map's top toolbar.
 
 Each theme is its own folder [`src/themes/<id>/`](../src/themes) of three files:
 
@@ -14,7 +14,7 @@ Each theme is its own folder [`src/themes/<id>/`](../src/themes) of three files:
 | `backdrop.ts` | background: what is drawn behind the map |
 | `style.css` | styling of panels, buttons, search and the player |
 
-You don't need to touch the shared files. The easiest way is to copy the folder of a similar theme and change the values.
+The only shared files you need are the list of themes and the dictionary of names (steps 1–2). The easiest way is to copy the folder of a similar theme and change the values.
 Steps 1–2 are the minimum; 3–5 make the theme differ from the original.
 
 ---
@@ -59,18 +59,20 @@ export const ocean: Theme = {
   text: 0xe6f7ff,                // text on the canvas
   textDim: 0x5d8796,             // text of removed problems
   font: SANS,                    // SANS, MONO or SERIF (from ../types) or your own CSS font string
-  shape: "orb",                  // "orb" — orbs, "window" — terminal windows
+  shape: "orb",                  // "orb" — orbs, "window" — terminal windows, "nature" — nature figures
   link: "curve",                 // "curve" — smooth curves, "circuit" — 90° traces
   sphere: "ellipse",             // "ellipse" — rotating ellipse, "frame" — segment frame
   glyphs: false,                 // true — 0/1 run along vectors, false — glowing dots
   cursors: false,                // optional; with glyphs: true, blinking cursor blocks run instead of 0/1
   ants: false,                   // true — ants walk along vectors (overrides glyphs)
+  crabs: false,                  // true — crabs run along vectors (overrides glyphs)
   backdrop,                      // background from ./backdrop.ts (step 4)
   glow: 16,                      // glow strength: 0 — none, 10 — faint, 22 — strong
   corner: 12,                    // corner rounding of the cards on the main screen
   avatar: "circle",              // avatar frame: "circle", "rounded", "square", "hex", "diamond"
   light: false,                  // true — light background: glow and elements blend normally, not additively
   mark: 0xffffff,                // selection colour (rings, selected vector); dark on a light theme
+  warn: 0xff8c1a,                // blinking frame of a solution aimed at nothing
 };
 ```
 
@@ -162,7 +164,7 @@ Shapes are drawn by [`src/scene.ts`](../src/scene.ts). To add, for example, `sha
 - `half(n)` — the element's size (half of its width and height); mouse hits, vector ends
   and labels are computed from it;
 - `inside()` and `edge()` — whether a point hits the element, and a point on its outline;
-- `drawOrb()` / `drawWindow()` — drawing samples; add your own method and the choice in `draw()`;
+- `drawOrb()` (orbs and nature figures, whose outline is `natureOutline()`) / `drawWindow()` — drawing samples; add your own method and the choice in `draw()`;
 - `drawHandle()` and `outline()` — the vector handle and the highlight while dragging;
 - `syncLabels()` — where the text, the icon and the percentage go.
 
@@ -176,8 +178,8 @@ Vectors — `route()` (the path shape), contours — `drawSphere()`. You don't n
 - [ ] Solution, problem and note look different; a weak and a strong problem can be told apart.
 - [ ] Text in elements is readable on the background and in a selected element.
 - [ ] The panel, search, the delete dialog and the player don't “fall out” of the theme (step 3).
-- [ ] The “CRT” effect (the button next to the list) doesn't make it unreadable. By default it is on in all
-      themes except “Space” (`crtOn()` in `src/main.ts`); the choice is remembered for each theme separately.
+- [ ] The “CRT” effect (the button next to the list) doesn't make it unreadable. By default it is on only
+      in “Terminal”, “Synthwave” and “Amber” (`crtOn()` in `src/main.ts`); the choice is remembered for each theme separately.
 - [ ] `npx tsc` passes without errors.
 
 The selected theme is stored in the window settings (`localStorage`, key `telica.theme`), not in the database.

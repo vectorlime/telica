@@ -67,11 +67,11 @@ A **map** is one situation laid out into **cores** from top to bottom. A **core*
 Each outcome is either a **finish** (■, nothing further) or a **new core** with its own contour. A finish can be ended
 with a **control panel** or a **console** (something that runs at the end — it stands under the outcome and does not affect chances);
 files and links can be attached to an outcome, just as to elements.
-A problem or a solution can be broken down separately — with a **nested core** (the “◎ Nested core” button): it stands to the side
+A problem or a solution can be broken down separately — with a **nested core** (the “Nested core” button): it stands to the side
 of the map (for problems — on the left, for solutions — on the right), and its chance sets what share of the element's strength acts.
 The contour **mode**: “Plan”, “Check” (for/against, true/fake; the solution status is not taken into account), “Custom” (your own names).
-The solutions plan is the unfinished solutions in the order they stand on the map: top to bottom, and at equal height
-left to right. The **forecast** is the overall measure of a map on a −100%…+100% scale: the chance of reaching a good finish along the whole
+Each core has its own solutions plan — its unfinished solutions: overdue ones first, then those with a deadline within the next
+7 days, then the ones that raise the core's chance the most. The **forecast** is the overall measure of a map on a −100%…+100% scale: the chance of reaching a good finish along the whole
 chain of cores (core chance × what awaits after “Outcome +” + the remainder × what awaits after “Outcome −”; an outcome without a next core is an
 end: good after “+”, bad after “−”). Next to it is the forecast “if the plan is done” (all solutions done).
 While the map has no problems (and no “Check” or “Achieved” mark), the forecast is “no data”.
@@ -84,12 +84,24 @@ The full glossary of terms is [docs/TERMS.md](docs/TERMS.md).
 
 The Guide (the “✦ Suggest” button) works in one of three ways — chosen in its settings: Claude API (the key
 is entered in the settings and stored encrypted with a password; the `ANTHROPIC_API_KEY` variable, if set, takes precedence),
-a Claude Code subscription (`claude -p`) or Ollama on this computer (`localhost:11434`).
+a Claude Code subscription (`claude -p`) or Ollama on this computer (`localhost:11434`). “Auto” takes the first one
+available, in this order. With the Claude API and Claude Code the text of the map goes to Anthropic; with Ollama it stays on the computer.
+
+What it can do:
+
+- **“Suggest”** at a core — asks clarifying questions and proposes problems and solutions; you can correct the list
+  in a chat, and only the checked ones get onto the map.
+- **“Conclusion”** at a core — a short conclusion in the descriptions of the core and its outcomes.
+- **“Estimate chances”** at a core — proposes the strength of problems and solutions; you choose what to accept.
+- **“Ask the Guide”** at a problem, solution, outcome and note — a chat; an answer from it can be written to the description.
+- **“Shorten”** at a description — condenses it to 5 lines, the full text is kept.
+- **“A button from the Guide”** at a control panel — writes a button's program from your description.
+- **“Ask”** on the main screen — answers a question across all maps.
 
 ### Data, export and import
 
 Data lives in the SQLite database `~/.telica/world.db`. Autosave every 15 s, in a single transaction.
-“⬇ Export” JSON in the map panel — a full copy in “Downloads”. “Import” on the main screen adds maps from such a
+The export button in the map's top toolbar saves a JSON copy of the map to “Downloads” (attached files are not included). “Import” on the main screen adds maps from such a
 copy (or from a whole `world.json`) as new maps next to the others, replacing nothing; if a title matches,
 “(copy)” is appended to it. Attachment files and byte store folders are copied so that two maps do not share one file;
 links to elements of maps that are not here are shown as “original deleted”. The app does not accept a copy from a newer
@@ -97,21 +109,21 @@ version.
 
 ### Themes
 
-**Themes** — the “Theme” switch on the main screen and in the map panel; the logic is the same, only the look changes:
+**Themes** — the “Theme” switch on the main screen and in the map's top toolbar; the logic is the same, only the look changes:
 
 | Theme | Elements | Vectors | Contour | Running along vectors | Background |
 |---|---|---|---|---|---|
 | Space | glowing orbs | smooth curves | rotating ellipse | glowing dots | stars |
 | Terminal | terminal windows (`core.md`, `problem.log`, `solution.sh`, `note.txt`, `exit 0/1`), monospace font | 90° tracks | frame `contour://core-N` | `0`/`1` packets | “rain” of code characters |
 | Synthwave | neon windows | 90° tracks | neon frame | `0`/`1` packets | sun and a running grid |
-| Forest | glowing orbs | smooth curves | rotating ellipse | glowing dots | fog, a spruce forest silhouette, fireflies |
+| Forest | nature figures: sun (core), burr (problem), leaf (solution), pebble (note) | smooth curves | rotating ellipse | ants | fog, a spruce forest silhouette, fireflies |
 | Paper (light) | outlined orbs on a cream background | smooth curves | rotating ellipse | dots | notebook ruling and margin |
 | Blueprint | windows, monospace font | 90° tracks | frame | dots | blueprint paper grid |
-| Deep | glowing orbs | smooth curves | rotating ellipse | glowing dots | rays from above, bubbles, plankton, schools of fish |
+| Deep | glowing orbs | smooth curves | rotating ellipse | crabs | rays from above, bubbles, plankton, schools of fish |
 | Ink (light) | orbs, serif font | smooth curves | rotating ellipse | dots | ink hills, fog, a pale sun |
-| Amber | amber terminal windows | 90° tracks | frame | `0`/`1` packets | a rare slow scan line |
+| Amber | amber terminal windows | 90° tracks | frame | blinking block cursors | a rare slow scan line |
 | Aurora | glowing orbs (protons, electrons) | smooth curves | rotating ellipse | glowing dots | northern lights, magnetic field lines, stars |
-| Formulas | glowing orbs, neon | smooth curves | rotating ellipse | glowing dots | algebra and physics formulas fly out of the depth; now and then a stream of symbols is pulled into a glowing point |
+| Formulas | neon windows | smooth curves | rotating ellipse | glowing dots | algebra and physics formulas fly out of the depth; now and then a stream of symbols is pulled into a glowing point |
 | Vector | neon windows, monospace font | 90° tracks | frame without rounded corners | `0`/`1` packets | a glowing corridor: the floor and ceiling grid converges to the horizon and slowly moves towards you |
 
 “CRT” — scan lines and vignette of an old monitor (on by default in “Terminal”, “Synthwave” and “Amber”).
@@ -156,7 +168,7 @@ inside `~/.telica/pult`. A program runs in a sandbox: without the `io`, `os`, `p
 with a 64 MB memory limit. Pattern search (`string.find`, `match`, `gmatch`, `gsub`) works
 as in Lua 5.4, but is implemented in the program itself: a long search in a long text is stopped with the ■ button.
 
-**Control panel and console on the map** — contour elements (“⌨” and “>_” in the corner of the side notes zone or “Add” at the core).
+**Control panel and console on the map** — contour elements (icons in the corner of the side notes zone or “Add” at the core).
 They stand next to the notes and do not affect chances. A control panel is a window with buttons: clicking a button runs its program,
 buttons and code are edited in the side panel, which also has a run log for debugging. Vectors (drawn from the handle on the left
 of the control panel/console): to a note — its `key: value` lines become data (`note`, `vars`, `$TELICA_VAR_…`;
@@ -191,7 +203,7 @@ the file list (the “Open” button next to a file shows a hex view window: 16 
 “Folder” (open the folder: you can put files there by hand) and “Refresh”.
 When a store is deleted from the map, its folder is moved to `~/.telica/store/deleted/`.
 
-**Terminal** (“>_” in the map panel) — a slide-out panel at the bottom: what programs and the processes they started print
+**Terminal** (“>_” in the map's top toolbar) — a slide-out panel at the bottom: what programs and the processes they started print
 (stdout, stderr, exit code). Running runs are shown in the header, ■ stops a run together with the
 processes it started. The terminal is not kept between app launches.
 Code — `src-tauri/src/pult.rs`, `src/device.ts`, `src/terminal.ts`.
@@ -243,7 +255,7 @@ Names in the code and the data format stayed the old (“physics”) ones and di
 ## JSON format (version 8)
 
 > Field values are names from the code: `goal` = core, `electron` = problem, `proton` = solution, `neutron` = note,
-> `outcome` = outcome, `orbit` = contour, `link` = vector, `universe` = map (see the table at the beginning).
+> `outcome` = outcome, `orbit` = contour, `link` = vector, `universe` = map (see the table above).
 
 Unknown fields are ignored, new ones have default values, so the format can be extended.
 For arbitrary data, elements and maps have a `meta` field.
@@ -307,13 +319,13 @@ Flow to an outcome: problems — to “Outcome −” (on the left), solutions �
 (in `plan`/`custom`) sends no flow.
 
 **Description** (`body`, on any element; not written when empty) — a long text in Markdown. On the map only
-`text` is visible plus a leaf icon to the right of the element; in the side panel the description is shown formatted and is edited on click. It goes into search
+`text` is visible plus a leaf icon to the right of the element; the side panel edits its Markdown, and the formatted view opens with a click on the icon and in the large window (“Preview”). It goes into search
 and into what the Guide sees.
 Tables are ordinary Markdown tables (`| a | b |`). A hierarchy is a ```` ```diagram ```` block (a diagram: the root
 at the top centre, children below, connected by lines) or ```` ```tree ```` (the same format, drawn as a list with
 branches): one item per line, nesting by indentation, leading `-`/`*`/`+` are optional.
-All of this can be edited with the mouse: the “Diagram” / “List” / “Table” buttons in the “Description” header and in the large description
-window, or a click on an existing block, open a graphical editor (`src/treeEditor.ts`, `src/tableEditor.ts`);
+All of this can be edited with the mouse: the diagram, list and table buttons in the “Description” header and in the large description
+window, or a click on an existing block in that window, open a graphical editor (`src/treeEditor.ts`, `src/tableEditor.ts`);
 it writes back the same Markdown.
 
 **Full text** (`full`, on any element; not written when empty) — the description as it was before the Guide's
@@ -402,6 +414,7 @@ with no problems inside does not change it (otherwise its chance of 1 would eras
 | `next` | outcome → goal | the outcome became the next core |
 | `inner` | electron/proton → goal | the element is broken down by a nested core; its chance scales the element's strength |
 | `feeds` | neutron/store → pult/console | data for programs; they also write to a store; does not affect chances |
+| `runs` | pult → proton | `done()` without text in the control panel's program marks the solution done |
 | `ends` | outcome → pult/console | the outcome ends with a control panel or console; does not affect chances |
 
 ## License
